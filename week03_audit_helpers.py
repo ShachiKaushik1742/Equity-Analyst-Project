@@ -295,6 +295,8 @@ def _insight_claim_text(text: str) -> str:
     )
     text = re.sub(r"(?i)\baccession\s+\d{10}-\d{2}-\d{6}\b", " ", text)
     text = re.sub(r"(?i)\b(?:saved-text\s+)?line\s+\d+\b", " ", text)
+    # SEC form names contain digits, but those digits are not claim amounts.
+    text = re.sub(r"(?i)\b(?:10|8)[-‐‑–—][KQ]\b", " ", text)
     text = re.sub(
         r"(?i)\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
         r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+"

@@ -116,12 +116,21 @@ def _verify_with_crew(report: str, claims: list[dict[str, Any]], out: Path,
     audit.save_json(out / "code_verification.json", code_marks)
     filing_texts = audit.cited_filing_evidence(claims, companies)
     facts = {c["facts"]["ticker"]: c["facts"] for c in companies}
+    release_openings = {
+        c["facts"]["ticker"]: _release_opening(c)
+        for c in companies
+        if c.get("facts", {}).get("filings", {}).get("8-K")
+    }
     verifier_report = audit.verifier_report_copy(report)
     raw = _call_role(
         "Verifier",
         "Check every numbered claim in the report copy, including all three separately marked Insight claims. "
         "The Investment Advisor thesis is omitted, but keep and check the Advisor's Insight line. "
-        "Use only the report, saved filing texts, and saved facts. For each claim, check its value, period, "
+        "Use only the report, saved filing texts, saved facts, and the supplied earnings-release openings. "
+        "For each Insight, check that the cited filing line supports its claim, and check the claim against "
+        "that ticker's supplied release opening when the report says the claim is not stated there. "
+        "Do not reject a claim for lack of release evidence when its opening text is supplied. "
+        "For each claim, check its value, period, "
         "definition, and source. Check XBRL values against the saved tag and period. Check line claims "
         "against the cited filing line. Check ratios from their stated formula and inputs. Mark each claim "
         "correct, wrong, or unsupported. For a wrong or unsupported claim, give its corrected value and "
@@ -129,7 +138,9 @@ def _verify_with_crew(report: str, claims: list[dict[str, Any]], out: Path,
         "JSON array on one line. For correct claims include only id and mark. For wrong or unsupported "
         "claims include a short correction. Do not include reasons or explanations. Return JSON only.",
         {"compiled_report_without_investment_thesis": verifier_report,
-         "cited_excerpts_from_saved_filing_texts": filing_texts, "saved_facts": facts},
+         "cited_excerpts_from_saved_filing_texts": filing_texts,
+         "earnings_release_openings_by_ticker": release_openings,
+         "saved_facts": facts},
         'JSON array: [{"id":"claim:ticker_revenue","mark":"correct|wrong|unsupported"}].',
         out, model, key, base_url)
     try:

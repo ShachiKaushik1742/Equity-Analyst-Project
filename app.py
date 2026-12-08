@@ -56,7 +56,10 @@ def main() -> None:
                 if node:
                     current_node = node.group(1).strip()
                     status.update(label=f"Running: {current_node}", state="running")
-                saved = re.search(r"Verified report:\s*(.+verified_report\.md)\s*$", clean)
+                saved = re.search(
+                    r"(?:Final report|Verified report):\s*(.+(?:final_report|verified_report)\.md)\s*$",
+                    clean,
+                )
                 if saved:
                     report_path = Path(saved.group(1).strip()).resolve()
                 output_box.code("\n".join(log_lines[-35:]), language="text")

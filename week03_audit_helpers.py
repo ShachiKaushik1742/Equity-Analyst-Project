@@ -113,8 +113,9 @@ def enrich_insight_source_lines(outputs: dict[str, str],
                 continue
             advisor_eps_citation = (role == "Investment Advisor" and
                                     bool(re.search(r"EarningsPerShareDiluted|diluted\s+EPS", normalized, re.I)))
-            financial_cash_citation = (role == "Financial Analyst" and
-                                       bool(re.search(r"net cash provided by operating activities", normalized, re.I)))
+            financial_cash_citation = (role == "Financial Analyst" and bool(re.search(
+                r"(?:net cash provided by operating activities|operating cash flow|cash from operations)",
+                normalized, re.I)))
             if not accession_match or (line_citation.search(normalized) and
                                        not (advisor_eps_citation or financial_cash_citation)):
                 continue
@@ -127,13 +128,17 @@ def enrich_insight_source_lines(outputs: dict[str, str],
             form = next(name for name, item in source_company["facts"].get("filings", {}).items()
                         if item.get("accession") == accession)
             source_text = source_company.get("filing_texts", {}).get(form, "")
-            if role == "Financial Analyst" and re.search(r"net cash provided by operating activities", normalized, re.I):
+            if role == "Financial Analyst" and re.search(
+                    r"(?:net cash provided by operating activities|operating cash flow|cash from operations)",
+                    normalized, re.I):
                 cash_line, cash_text = cash_operations_narrative_line(source_company)
+                if not cash_line:
+                    cash_line, cash_text = source_lines(source_company, "cash_from_operations")
                 cited_line = re.search(r"\bline\s+(\d+)\b", normalized, re.I)
                 if cash_line and cash_text and cited_line:
                     old_citation = re.search(
                         r"\s*\([^()]*\baccession\b[^()]*\)\s*\.?\s*$", row, re.I)
-                    if old_citation and int(cited_line.group(1)) == cash_line:
+                    if old_citation:
                         base = row[:old_citation.start()] + row[old_citation.end():]
                         updated = (base.rstrip() +
                                    f" (10-K accession {source_company['facts']['filings']['10-K']['accession']}, "
@@ -271,6 +276,56 @@ def normalize_citation(text: str) -> str:
         str.maketrans({"‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-"}))
 
 
+def _insight_claim_text(text: str) -> str:
+    """Remove source citations and period dates before reading claim numbers."""
+    text = normalize_citation(text)
+    text = re.sub(r"(?i)^\s*Insight\s*:\s*", "", text)
+    text = re.sub(r"<!--\s*claim:[^>]+-->", "", text)
+    # A citation may place the period before the accession, or the accession
+    # before the line. Remove the complete citation group in either order.
+    text = re.sub(
+        r"\([^)]*(?:accession\s+\d{10}[-‐‑–—]\d{2}[-‐‑–—]\d{6}|"
+        r"(?:saved-text\s+)?line\s+\d+)[^)]*\)",
+        " ", text, flags=re.I,
+    )
+    text = re.sub(
+        r"(?i)\b(?:10-K|10-Q|8-K)\s*,?\s*(?:accession\s+)?\d{10}-\d{2}-\d{6}"
+        r"(?:\s*,?\s*(?:saved-text\s+)?line\s+\d+)?",
+        " ", text,
+    )
+    text = re.sub(r"(?i)\baccession\s+\d{10}-\d{2}-\d{6}\b", " ", text)
+    text = re.sub(r"(?i)\b(?:saved-text\s+)?line\s+\d+\b", " ", text)
+    text = re.sub(
+        r"(?i)\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+        r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+"
+        r"\d{1,2},?\s+(?:19|20)\d{2}\b",
+        " ", text,
+    )
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", " ", text)
+    return re.sub(r"(?i)\b(?:FY\s*)?(?:19|20)\d{2}\b", " ", text)
+
+
+def _insight_amounts(text: str) -> list[tuple[float, bool, float]]:
+    """Read claim numbers with their stated scale; percentages have no scale."""
+    units = {
+        "%": 1.0, "percent": 1.0,
+        "billion": 1_000_000_000.0, "bn": 1_000_000_000.0,
+        "million": 1_000_000.0, "mm": 1_000_000.0,
+        "thousand": 1_000.0, "k": 1_000.0,
+    }
+    pattern = re.compile(
+        r"(?<![\w])\$?(-?\d[\d,]*(?:\.\d+)?)\s*"
+        r"(%|percent\b|billions?\b|bn\b|millions?\b|mm\b|thousands?\b|k\b)?",
+        re.I,
+    )
+    values = []
+    for match in pattern.finditer(_insight_claim_text(text)):
+        unit = (match.group(2) or "").casefold().rstrip("s")
+        is_percent = unit in {"%", "percent"}
+        values.append((float(match.group(1).replace(",", "")), is_percent, units.get(unit, 1.0)))
+    return values
+
+
 def insight_claims(outputs: dict[str, str], companies: dict[str, Any] | list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Create a sourced claim for each analyst Insight line."""
     roles = {"Research Analyst": "research", "Financial Analyst": "financial",
@@ -307,12 +362,8 @@ def insight_claims(outputs: dict[str, str], companies: dict[str, Any] | list[dic
             claim_text = claim_text.replace(citation.group(0), "").strip()
         claim_text = re.sub(r"(?i)^(?:the\s+)?(?:10-K|10-Q|8-K)\s+", "", claim_text)
         # A fiscal/calendar year identifies the period. It is not a reported
-        # amount that must also appear on the cited statement row.
-        claim_text_for_values = re.sub(
-            r"(?i)\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+(?:19|20)\d{2}\b",
-            "", claim_text)
-        claim_text_for_values = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", "", claim_text_for_values)
-        claim_text_for_values = re.sub(r"(?i)\b(?:FY\s*)?(?:19|20)\d{2}\b", "", claim_text_for_values)
+        # amount. Remove citation numbers in either citation style as well.
+        claim_text_for_values = _insight_claim_text(claim_text)
         claims.append({
             "id": claim_id, "kind": "insight", "ticker": source_ticker, "role": role,
             "report_line": line, "claim_text": claim_text, "insight_numbers": numeric_tokens(claim_text_for_values),
@@ -325,22 +376,45 @@ def insight_claims(outputs: dict[str, str], companies: dict[str, Any] | list[dic
 
 
 def insight_values_supported(claim: dict[str, Any]) -> bool:
-    """Check insight values against its cited row and an explicit statement scale."""
-    tokens = claim.get("insight_numbers", [])
-    source_tokens = numeric_tokens(claim.get("source_excerpt", ""))
+    """Check insight values against its cited row and the stated unit scales."""
+    source = claim.get("source_excerpt", "")
     context = claim.get("source_context", "")
-    scale = 1.0
-    if re.search(r"(?i)in\s+millions", context):
-        scale = 1_000_000.0
-    elif re.search(r"(?i)in\s+thousands", context):
-        scale = 1_000.0
-    elif re.search(r"(?i)in\s+billions", context):
-        scale = 1_000_000_000.0
-    return bool(tokens) and all(
-        (float(token[0]), bool(token[1])) in source_tokens
-        or (not bool(token[1]) and scale > 1 and
-            (float(token[0]) / scale, False) in source_tokens)
-        for token in tokens)
+    # Read the report line so old claim ledgers do not retain citation numbers
+    # as financial amounts after this parser is fixed.
+    report_line = claim.get("report_line") or claim.get("claim_text", "")
+    tokens = _insight_amounts(report_line)
+    if not tokens:
+        # A qualitative insight can be supported by a cited line without
+        # stating a number. The semantic verifier checks the claim itself.
+        return True
+
+    source_tokens = numeric_tokens(source)
+    unit_text = source if re.search(
+        r"(?i)\b(?:in\s+)?(?:millions?|thousands?|billions?)\b", source
+    ) else context
+    source_scale = 1.0
+    if re.search(r"(?i)\b(?:in\s+)?millions?\b", unit_text):
+        source_scale = 1_000_000.0
+    elif re.search(r"(?i)\b(?:in\s+)?thousands?\b", unit_text):
+        source_scale = 1_000.0
+    elif re.search(r"(?i)\b(?:in\s+)?billions?\b", unit_text):
+        source_scale = 1_000_000_000.0
+    # Income-statement table captions may say "in millions", but EPS remains
+    # a per-share amount and is reported at its own scale.
+    if re.search(r"(?i)\b(?:EPS|per\s+share)\b", report_line):
+        source_scale = 1.0
+
+    return all(
+        any(
+            is_percent == source_is_percent
+            and (
+                abs(value - source_value) <= 1e-6
+                or abs((value if is_percent else value * claim_scale / source_scale) - source_value) <= 1e-6
+            )
+            for source_value, source_is_percent in source_tokens
+        )
+        for value, is_percent, claim_scale in tokens
+    )
 
 
 def cited_filing_evidence(claims: list[dict[str, Any]],
@@ -457,10 +531,17 @@ def claim_ledger(companies: list[dict[str, Any]], price: float | None,
             })
         quarter = company.get("quarter", {})
         if company_index == 0 and quarter.get("revenue_current") is not None:
-            for name, key in (("quarter_revenue", "revenue_release_line"), ("quarter_diluted_eps", "eps_release_line")):
-                excerpt = quarter.get(key) or ""
-                line = quarter.get("revenue_release_line_number" if name == "quarter_revenue" else "eps_release_line_number")
-                value = quarter.get("revenue_current" if name == "quarter_revenue" else "diluted_eps_current")
+            release_lines = company.get("filing_texts", {}).get("8-K", "").splitlines()
+            line_fields = (
+                ("quarter_revenue", "revenue_release_line", "revenue_number_line_number",
+                 "revenue_release_line_number", "revenue_current"),
+                ("quarter_diluted_eps", "eps_release_line", "eps_number_line_number",
+                 "eps_release_line_number", "diluted_eps_current"),
+            )
+            for name, key, value_line_field, label_line_field, value_field in line_fields:
+                line = quarter.get(value_line_field) or quarter.get(label_line_field)
+                excerpt = release_lines[line - 1] if isinstance(line, int) and 1 <= line <= len(release_lines) else (quarter.get(key) or "")
+                value = quarter.get(value_field)
                 claims.append({
                     "id": f"claim:{symbol.lower()}_{name}", "kind": "line",
                     "ticker": symbol, "reported_value": value, "expected_value": value,

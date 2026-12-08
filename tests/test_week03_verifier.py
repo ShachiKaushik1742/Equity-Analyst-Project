@@ -7,7 +7,7 @@ import desk
 from week03_audit_helpers import (calc_expected_ratio, code_verify_claims,
                                   cited_filing_evidence, financial_amount_audit, financial_period_audit,
                                   analyst_insight_audit, enrich_insight_source_lines, insight_claims, insight_values_supported, omit_report_part,
-                                  percentage_claim_audit, verifier_report_copy,
+                                  claim_ledger, percentage_claim_audit, verifier_report_copy,
                                   save_verified_report)
 
 
@@ -182,6 +182,37 @@ GAAP Diluted EPS $ 3.11 $ 0.25 (92) %
         self.assertEqual(result["diluted_eps_current"], 6.75)
         self.assertEqual(result["diluted_eps_prior_quarter"], 5.87)
         self.assertEqual(result["eps_release_line_number"], 4)
+        self.assertEqual(result["eps_number_line_number"], 4)
+
+    def test_quarter_eps_claim_cites_the_numeric_line(self):
+        accession = "0001045810-26-000088"
+        release = (
+            "Q3 Fiscal 2027 Summary\nGAAP\n"
+            "($ in billions, except earnings per share) Q3 FY27 Q2 FY27 Q3 FY26\n"
+            "Revenue $115.8 $96.2 $57.0\n"
+            "Diluted earnings per share\n$2.70 $2.46 $1.30\n"
+        )
+        company = {
+            "facts": {"ticker": "NVDA", "facts": {}, "filings": {"8-K": {"accession": accession}}},
+            "filing_texts": {"8-K": release},
+            "quarter": desk.quarter_metrics(release),
+            "ratios": {"revenue_growth": None},
+        }
+        (self.run / "NVDA").mkdir()
+        (self.run / "NVDA" / f"8K_{accession}.txt").write_text(release)
+
+        claim = next(
+            item for item in claim_ledger([company], None)
+            if item["id"] == "claim:nvda_quarter_diluted_eps"
+        )
+        self.assertEqual(claim["source_line"], 6)
+        self.assertEqual(claim["source_excerpt"], "$2.70 $2.46 $1.30")
+        report_line = (
+            f"<!-- {claim['id']} --> {claim['reported_value']} | "
+            f"8-K accession {accession} line {claim['source_line']}"
+        )
+        mark = code_verify_claims([claim], self.run, report_line)[0]
+        self.assertEqual(mark["mark"], "correct")
 
     def test_percentage_audit_flags_unsupported_finance_arithmetic(self):
         company = {"ratios": {"revenue_growth": 0.1014, "operating_margin": 0.0385,
@@ -370,6 +401,40 @@ GAAP Diluted EPS $ 3.11 $ 0.25 (92) %
         claim = next(c for c in insight_claims({"Financial Analyst": line}, company)
                      if c["role"] == "Financial Analyst")
         self.assertEqual(claim["insight_numbers"], [(10.1, False)])
+
+    def test_unparenthesized_insight_citation_numbers_are_not_claim_values(self):
+        accession = "0001045810-26-000021"
+        source_line = "Diluted $ 4.90 $ 2.94 $ 1.19"
+        company = {
+            "facts": {"ticker": "NVDA", "filings": {"10-K": {"accession": accession}}},
+            "filing_texts": {"10-K": "\n".join([""] * 979 + [source_line])},
+        }
+        line = (
+            f"Insight: Diluted EPS $4.90 per share for FY 2025-01-27 to 2026-01-25, "
+            f"10-K, accession {accession}, line 980."
+        )
+        claim = next(c for c in insight_claims({"Investment Advisor": line}, company)
+                     if c["role"] == "Investment Advisor")
+        self.assertEqual(claim["insight_numbers"], [(4.9, False)])
+        self.assertTrue(insight_values_supported(claim))
+
+    def test_billion_amount_matches_a_millions_table(self):
+        accession = "0001045810-26-000021"
+        company = {
+            "facts": {"ticker": "NVDA", "filings": {"10-K": {"accession": accession}}},
+            "filing_texts": {"10-K": "Year Ended\nJan 25, 2026\n(In millions)\nNet cash provided by operating activities $ 102,718 $ 64,089\n"},
+        }
+        line = (
+            f"Insight: Net cash provided by operating activities was $102.718 billion "
+            f"for FY 2026 (10-K accession {accession}, saved-text line 4)."
+        )
+        claim = next(c for c in insight_claims({"Financial Analyst": line}, company)
+                     if c["role"] == "Financial Analyst")
+        self.assertEqual(claim["insight_numbers"], [(102.718, False)])
+        self.assertTrue(insight_values_supported(claim))
+
+        wrong_scale = dict(claim, report_line=line.replace("102.718 billion", "102.718 million"))
+        self.assertFalse(insight_values_supported(wrong_scale))
 
     def test_insight_can_cite_a_peer_filing_with_reported_millions_converted_to_usd(self):
         cost_accession = "0000909832-26-000093"

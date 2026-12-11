@@ -1,0 +1,14 @@
+{
+  "ticker": "GOOGL",
+  "peers": [
+    "MSFT"
+  ],
+  "filed_override": null,
+  "filed_time_eastern": "2026-10-28T16:01:33-04:00",
+  "price": null,
+  "price_date": null,
+  "price_source": "not available",
+  "run_time": "2026-11-29T10:44:40-05:00",
+  "step_output_file": "step_output.txt",
+  "framework": "CrewAI Flow"
+}

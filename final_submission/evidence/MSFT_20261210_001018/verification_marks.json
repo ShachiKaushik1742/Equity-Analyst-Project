@@ -1,0 +1,184 @@
+[
+  {
+    "id": "claim:msft_revenue",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag RevenueFromContractWithCustomerExcludingAssessedTax, period ending 2026-06-30, saved-text line 1377",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_operating_income",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag OperatingIncomeLoss, period ending 2026-06-30, saved-text line 1410",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_net_income",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag NetIncomeLoss, period ending 2026-06-30, saved-text line 1429",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_diluted_eps",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag EarningsPerShareDiluted, period ending 2026-06-30, saved-text line 1444",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_equity",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag StockholdersEquity, period ending 2026-06-30, saved-text line 1619",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_long_term_debt",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag LongTermDebtNoncurrent, period ending 2026-06-30, saved-text line 1585",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_current_debt",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag LongTermDebtCurrent, period ending 2026-06-30, saved-text line 1567",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_cash_from_operations",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag NetCashProvidedByUsedInOperatingActivities, period ending 2026-06-30, saved-text line 1716",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_capex",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag PaymentsToAcquirePropertyPlantAndEquipment, period ending 2026-06-30, saved-text line 1770",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_diluted_shares",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag WeightedAverageNumberOfDilutedSharesOutstanding, period ending 2026-06-30, saved-text line 1455",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_shares_outstanding",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag CommonStockSharesOutstanding, period ending 2026-06-30, saved-text line 1607",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_stock_based_compensation",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag ShareBasedCompensation, period ending 2026-06-30, saved-text line 1650",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_valuation_shares_outstanding",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-Q accession 0001193125-26-436133; tag CommonStockSharesOutstanding, period ending 2026-09-30, saved-text line 331",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_revenue_prior_year",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "MSFT 10-K accession 0001193125-26-323660; tag RevenueFromContractWithCustomerExcludingAssessedTax, period ending 2025-06-30, saved-text line 1378",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_ratio_revenue_growth",
+    "mark": "correct",
+    "reason": "Ratio recomputed from its saved inputs and formula.",
+    "source": "MSFT ratio formula revenue / revenue_prior_year - 1",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_ratio_operating_margin",
+    "mark": "correct",
+    "reason": "Ratio recomputed from its saved inputs and formula.",
+    "source": "MSFT ratio formula operating_income / revenue",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_ratio_return_on_average_equity",
+    "mark": "correct",
+    "reason": "Ratio recomputed from its saved inputs and formula.",
+    "source": "MSFT ratio formula net_income / ((current_equity + prior_equity) / 2)",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_ratio_debt_to_equity",
+    "mark": "correct",
+    "reason": "Ratio recomputed from its saved inputs and formula.",
+    "source": "MSFT ratio formula (long_term_debt + current_portion_debt) / current_equity",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_ratio_free_cash_flow",
+    "mark": "correct",
+    "reason": "Ratio recomputed from its saved inputs and formula.",
+    "source": "MSFT ratio formula cash_from_operations - additions_to_property_and_equipment",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_ratio_pe",
+    "mark": "correct",
+    "reason": "Ratio recomputed from its saved inputs and formula.",
+    "source": "MSFT ratio formula price / diluted_eps",
+    "correction": null
+  },
+  {
+    "id": "claim:aapl_revenue",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "AAPL 10-K accession 0000320193-26-000026; tag RevenueFromContractWithCustomerExcludingAssessedTax, period ending 2026-09-26, saved-text line 579",
+    "correction": null
+  },
+  {
+    "id": "claim:aapl_operating_income",
+    "mark": "correct",
+    "reason": "Report value, tag, period, and accession match the saved XBRL fact.",
+    "source": "AAPL 10-K accession 0000320193-26-000026; tag OperatingIncomeLoss, period ending 2026-09-26, saved-text line 589",
+    "correction": null
+  },
+  {
+    "id": "claim:aapl_ratio_operating_margin",
+    "mark": "correct",
+    "reason": "Ratio recomputed from its saved inputs and formula.",
+    "source": "AAPL ratio formula operating_income / revenue",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_insight_research",
+    "mark": "correct",
+    "reason": "Insight number(s) match the cited saved filing line.",
+    "source": "MSFT 10-K accession 0001193125-26-323660, saved-text line 198",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_insight_financial",
+    "mark": "correct",
+    "reason": "Insight number(s) match the cited saved filing line.",
+    "source": "MSFT 10-K accession 0001193125-26-323660, saved-text line 1716",
+    "correction": null
+  },
+  {
+    "id": "claim:msft_insight_advisor",
+    "mark": "correct",
+    "reason": "Insight number(s) match the cited saved filing line.",
+    "source": "MSFT 10-K accession 0001193125-26-323660, saved-text line 1444",
+    "correction": null
+  }
+]
